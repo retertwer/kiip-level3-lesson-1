@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KIIP Level 3 Lesson 1 Quiz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Freehand&family=Hanuman:wght@300;400;700&display=swap');
+        body { font-family: 'Hanuman', serif; background-color: #f0f2f5; }
+        .korean { font-family: 'Noto Sans KR', sans-serif; }
+        .btn-option:disabled { cursor: not-allowed; opacity: 0.7; }
+        .correct { background-color: #10b981 !important; color: white; border-color: #059669; }
+        .wrong { background-color: #ef4444 !important; color: white; border-color: #dc2626; }
+        .fade-in { animation: fadeIn 0.5s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div id="app" class="max-w-2xl mx-auto bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100">
+        <!-- Progress Bar -->
+        <div class="bg-gray-200 h-2">
+            <div id="progress" class="bg-indigo-600 h-2 transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <div id="quiz-container" class="p-6">
+            <!-- Header -->
+            <div class="flex justify-between items-center mb-6">
+                <span id="question-count" class="text-sm font-bold text-indigo-600 uppercase tracking-wider">សំណួរទី 1/30</span>
+                <div class="flex gap-2">
+                    <button id="tts-btn" class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 hover:bg-indigo-200 transition-colors flex items-center justify-center" onclick="speakCurrentQuestion()">
+                        <i class="fas fa-volume-up"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Question Area -->
+            <div id="question-area" class="mb-8">
+                <div class="bg-indigo-50 p-6 rounded-xl border-l-4 border-indigo-500 mb-4">
+                    <p id="question-text" class="text-xl korean leading-relaxed text-gray-800 font-medium"></p>
+                    <p id="question-translation" class="text-gray-500 text-sm mt-3 hidden italic"></p>
+                </div>
+            </div>
+
+            <!-- Options Area -->
+            <div id="options-grid" class="grid grid-cols-1 gap-3">
+                <!-- Options will be generated here -->
+            </div>
+
+            <!-- Help Buttons (Power-ups) -->
+            <div id="power-ups" class="mt-8 flex flex-wrap gap-2 border-t pt-6">
+                <button onclick="hintTranslate()" class="flex-1 bg-amber-50 text-amber-700 px-3 py-2 rounded-lg text-sm border border-amber-200 hover:bg-amber-100 transition-all">
+                    <i class="fas fa-language mr-1"></i> បកប្រែសំណួរ
+                </button>
+                <button id="fifty-fifty" onclick="hintFiftyFifty()" class="flex-1 bg-blue-50 text-blue-700 px-3 py-2 rounded-lg text-sm border border-blue-200 hover:bg-blue-100 transition-all">
+                    <i class="fas fa-star-half-alt mr-1"></i> កាត់ ៥០/៥០
+                </button>
+                <button onclick="hintTranslateOptions()" class="flex-1 bg-emerald-50 text-emerald-700 px-3 py-2 rounded-lg text-sm border border-emerald-200 hover:bg-emerald-100 transition-all">
+                    <i class="fas fa-list mr-1"></i> បកប្រែចម្លើយ
+                </button>
+            </div>
+
+            <!-- Explanation Area (Hidden initially) -->
+            <div id="explanation-area" class="mt-8 p-6 bg-gray-50 rounded-xl border border-gray-200 hidden fade-in">
+                <h4 class="font-bold text-gray-800 mb-2 flex items-center">
+                    <i class="fas fa-info-circle mr-2 text-indigo-500"></i> ការពន្យល់ (Explanation)
+                </h4>
+                <div id="explanation-content" class="text-sm space-y-3">
+                    <!-- Dynamic content -->
+                </div>
+                <button onclick="nextQuestion()" class="w-full mt-6 bg-indigo-600 text-white py-3 rounded-xl font-bold hover:bg-indigo-700 transition-all shadow-lg">
+                    សំណួរបន្ទាប់ <i class="fas fa-arrow-right ml-2"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Result Screen -->
+        <div id="result-screen" class="p-8 text-center hidden">
+            <div class="mb-6">
+                <div class="w-24 h-24 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center mx-auto text-4xl mb-4">
+                    <i class="fas fa-trophy"></i>
+                </div>
+                <h2 class="text-3xl font-bold text-gray-800">បញ្ចប់ការតេស្ត!</h2>
+                <p class="text-gray-500 mt-2">មេរៀនទី ១៖ 대인 관계</p>
+            </div>
+            <div class="text-6xl font-black text-indigo-600 mb-6" id="final-score">0/30</div>
+            <div class="grid grid-cols-2 gap-4 mb-8">
+                <div class="bg-emerald-50 p-4 rounded-xl border border-emerald-100">
+                    <p class="text-emerald-600 text-sm">ត្រូវ</p>
+                    <p class="text-2xl font-bold text-emerald-700" id="correct-count">0</p>
+                </div>
+                <div class="bg-rose-50 p-4 rounded-xl border border-rose-100">
+                    <p class="text-rose-600 text-sm">ខុស</p>
+                    <p class="text-2xl font-bold text-rose-700" id="wrong-count">0</p>
+                </div>
+            </div>
+            <button onclick="location.reload()" class="w-full bg-indigo-600 text-white py-4 rounded-xl font-bold hover:bg-indigo-700 transition-all mb-3">
+                <i class="fas fa-redo mr-2"></i> ព្យាយាមម្តងទៀត
+            </button>
+            <button onclick="reviewMode()" class="w-full bg-white text-indigo-600 border-2 border-indigo-600 py-4 rounded-xl font-bold hover:bg-indigo-50 transition-all">
+                <i class="fas fa-search mr-2"></i> ឆែកមើលចម្លើយឡើងវិញ
+            </button>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            // Vocabulary & Grammar (1-10)
+            {
+                q: "가: 흐엉 씨는 성격이 어때요?<br>나: 저는 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) 편이라서 사람들과 어울리는 것을 좋아해요.",
+                options: ["내성적인", "사교적인", "고집이 센", "예의가 바른"],
+                ans: 1,
+                trans: "가: តើចរិតរបស់ហ៊ឿងយ៉ាងម៉េចដែរ?<br>나: ខ្ញុំជាមនុស្ស ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) ដូច្នេះខ្ញុំចូលចិត្តចុះសម្រុងជាមួយមនុស្សគ្រប់គ្នា។",
+                optTrans: ["ដែលអៀន/មានចរិតក្នុង", "ដែលចូលចិត្តសង្គម/ចុះសម្រុង", "ដែលរឹងរូស", "ដែលគួរសម"],
+                explain: "សទ្ទានុក្រម៖ 사람들과 어울리는 것을 좋아하다 មានន័យថាចូលចិត្តសេពគប់មនុស្ស ដូច្នេះពាក្យដែលត្រូវគឺ '사교적인' (សេពគប់/សង្គម)។",
+                breakdown: "• 사교적 (សង្គម/សេពគប់)<br>• 내성적 (អៀន/ introvert)<br>• 어울리다 (ចុះសម្រុង/សេពគប់)"
+            },
+            {
+                q: "가: 저 사람이 누구예요?<br>나: 우리 회사 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )인데 친화력이 좋아서 인기가 많아요.",
+                options: ["낯가림", "첫인상", "동료", "성격"],
+                ans: 2,
+                trans: "가: តើម្នាក់នោះជាអ្នកណា?<br>나: គាត់គឺជា ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) នៅក្រុមហ៊ុនយើង គាត់មានទំនាក់ទំនងល្អ ទើបមានគេចូលចិត្តច្រើន។",
+                optTrans: ["ការអៀននឹងអ្នកប្លែកមុខ", "ចំណាប់អារម្មណ៍ដំបូង", "មិត្តរួមការងារ", "ចរិតលក្ខណៈ"],
+                explain: "회사 (ក្រុមហ៊ុន) ត្រូវប្រើជាមួយ 동료 (មិត្តរួមការងារ)។",
+                breakdown: "• 동료 (មិត្តរួមការងារ)<br>• 친화력이 좋다 (មានទំនាក់ទំនងល្អ/ចុះសម្រុង)"
+            },
+            {
+                q: "가: 왜 주말에 등산 동호회에 안 갔어요?<br>나: 날씨도 춥고 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) 그냥 집에서 쉬었어요.",
+                options: ["귀찮으면 돼서", "귀찮고 해서", "피곤하면 돼서", "피곤하고 해서"],
+                ans: 3,
+                trans: "가: ហេតុអ្វីបានជាចុងសប្តាហ៍មិនបានទៅក្លឹបឡើងភ្នំ?<br>나: ដោយសារអាកាសធាតុត្រជាក់ ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) ក៏សម្រាកនៅផ្ទះតែម្តងទៅ។",
+                optTrans: ["ប្រសិនបើធុញគឺបានហើយ", "ដោយសារធុញផងដែរ", "ប្រសិនបើហត់គឺបានហើយ", "ដោយសារហត់ផងដែរ"],
+                explain: "ប្រើវេយ្យាករណ៍ -고 해서 ដើម្បីបញ្ជាក់ពីមូលហេតុមួយក្នុងចំណោមមូលហេតុជាច្រើន (មានន័យថា មិនមែនមានតែអាកាសធាតុត្រជាក់ទេ គឺមានភាពហត់នឿយ/ធុញផងដែរ)។ ចម្លើយទី ៤ 'ហត់នឿយផងដែរ' ត្រូវជាងគេក្នុងបរិបទនេះ។",
+                breakdown: "• -고 해서 (ដោយសារ...ផងដែរ)<br>• 피곤하다 (ហត់នឿយ)"
+            },
+            {
+                q: "가: 한국 친구를 많이 사귀고 싶은데 어떻게 해야 해요?<br>나: 동호회에 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ).",
+                options: ["가입하고 해서", "가입하면 돼요", "가입하면 안 돼요", "가입하고 싶어요"],
+                ans: 1,
+                trans: "가: ខ្ញុំចង់រាប់អានមិត្តភក្តិកូរ៉េឱ្យបានច្រើន តើគួរធ្វើដូចម្តេច?<br>나: ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) ក្លឹបចំណូលចិត្តទៅ។",
+                optTrans: ["ដោយសារចូលរួមផងដែរ", "គ្រាន់តែចូលរួមជាការស្រេច", "មិនត្រូវចូលរួមទេ", "ចង់ចូលរួម"],
+                explain: "ប្រើវេយ្យាករណ៍ -으면 되다 ដើម្បីផ្តល់យោបល់ ឬដំណោះស្រាយដែលគ្រប់គ្រាន់។",
+                breakdown: "• -으면 되다 (គ្រាន់តែ...ជាការស្រេច)<br>• 가입하다 (ចុះឈ្មោះចូលរួម)"
+            },
+            {
+                q: "제 친구 마크 씨는 항상 웃고 인사를 잘해서 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )이/가 아주 좋습니다.",
+                options: ["고집", "낯가림", "첫인상", "부탁"],
+                ans: 2,
+                trans: "មិត្តភក្តិខ្ញុំ លោកម៉ាក តែងតែញញឹម និងជម្រាបសួរបានល្អ ដូច្នេះ ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) របស់គាត់ល្អខ្លាំងណាស់។",
+                optTrans: ["ការរឹងរូស", "ការអៀនអ្នកប្លែកមុខ", "ចំណាប់អារម្មណ៍ដំបូង", "ការសុំពឹងពាក់"],
+                explain: "ការញញឹម និងការសួរសុខទុក្ខដំបូងបង្កើតនូវ 'ចំណាប់អារម្មណ៍ដំបូង' (첫인상) ល្អ។",
+                breakdown: "• 첫인상 (ចំណាប់អារម្មណ៍ដំបូង)<br>• 인사를 잘하다 (សួរសុខទុក្ខបានល្អ)"
+            },
+            {
+                q: "가: 오늘 회식에 참석할 수 있어요?<br>나: 어제 잠을 못 자서 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) 오늘은 일찍 집에 가려고요.",
+                options: ["피곤하고 해서", "피곤하면 돼서", "피곤해도", "피곤하니까"],
+                ans: 0,
+                trans: "가: តើថ្ងៃនេះអាចចូលរួមញ៉ាំអាហារជួបជុំក្រុមហ៊ុនបានទេ?<br>나: ដោយសារយប់មិញអត់បានគេង ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) ថ្ងៃនេះខ្ញុំចង់ទៅផ្ទះលឿន។",
+                optTrans: ["ដោយសារហត់ផងដែរ", "ប្រសិនបើហត់គឺបានហើយ", "ទោះបីជាហត់", "ដោយសារតែហត់"],
+                explain: "-고 해서 ប្រើដើម្បីលើកយកហេតុផលមួយក្នុងចំណោមហេតុផលផ្សេងទៀត។",
+                breakdown: "• 피곤하다 (ហត់នឿយ)<br>• 회식 (ការញ៉ាំអាហារជួបជុំបុគ្គលិក)"
+            },
+            {
+                q: "가: 보고서 작성이 너무 어려워요.<br>나: 팀장님께 도움을 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ).",
+                options: ["청하고 해서", "요청하면 돼요", "거절하면 돼요", "부탁하고 해서"],
+                ans: 1,
+                trans: "가: ការសរសេររបាយការណ៍ពិបាកខ្លាំងណាស់។<br>나: ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) សុំជំនួយពីប្រធានក្រុមទៅ។",
+                optTrans: ["ដោយសារសុំផងដែរ", "គ្រាន់តែសុំជាការស្រេច", "គ្រាន់តែបដិសេធជាការស្រេច", "ដោយសារពឹងពាក់ផងដែរ"],
+                explain: "-으면 되다 ប្រើសម្រាប់ផ្តល់ដំណោះស្រាយងាយស្រួល។ '요청하다' មានន័យថា ស្នើសុំ។",
+                breakdown: "• 요청하다 (ស្នើសុំ)<br>• 도움 (ជំនួយ)"
+            },
+            {
+                q: "그 사람은 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )이/가 많아서 어려운 사람을 보면 그냥 지나치지 않아요.",
+                options: ["고집", "정", "말수", "부탁"],
+                ans: 1,
+                trans: "គាត់គឺជាមនុស្សដែលមាន ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) ច្រើន ពេលឃើញអ្នកពិបាកគាត់មិនដែលមើលរំលងឡើយ។",
+                optTrans: ["រឹងរូស", "ទឹកចិត្ត/សេចក្តីអាណិត", "ចំនួនសម្តី/ការនិយាយ", "ការសុំពឹង"],
+                explain: "정이 많다 គឺជាកន្សោមពាក្យមានន័យថា មនុស្សមានចិត្តមេត្តា/អាណិតអាសូរ។",
+                breakdown: "• 정이 많다 (មានចិត្តមេត្តា/កក់ក្តៅ)<br>• 지나치다 (មើលរំលង/ហួស)"
+            },
+            {
+                q: "가: 주말에 왜 회사에 나왔어요?<br>나: 일도 밀리고 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) 잠깐 나왔어요.",
+                options: ["해서", "되면", "하고", "하면"],
+                ans: 0,
+                trans: "가: ហេតុអ្វីបានជាមកក្រុមហ៊ុននៅថ្ងៃចុងសប្តាហ៍?<br>나: ដោយសារការងារកកស្ទះ ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) ក៏មកមួយភ្លែត។",
+                optTrans: ["ធ្វើ/ផងដែរ", "ប្រសិនបើបាន", "និង", "ប្រសិនបើធ្វើ"],
+                explain: "-고 해서 ប្រើជាមួយកិរិយាសព្ទ '하다' ដើម្បីបញ្ជាក់ពីមូលហេតុ។",
+                breakdown: "• 일이 밀리다 (ការងារកកស្ទះ)<br>• -고 해서 (ដោយសារ...ផងដែរ)"
+            },
+            {
+                q: "다음 중 '성격'에 대한 설명으로 알맞은 것은?",
+                options: ["첫인상을 정한다", "사람의 마음이나 태도", "처음 만난 느낌", "동호회 가입"],
+                ans: 1,
+                trans: "តើមួយណាជាការពន្យល់ត្រឹមត្រូវអំពី 'ចរិតលក្ខណៈ (성격)'?",
+                optTrans: ["កំណត់ចំណាប់អារម្មណ៍ដំបូង", "ចិត្ត ឬអាកប្បកិរិយារបស់មនុស្ស", "អារម្មណ៍ពេលជួបគ្នាដំបូង", "ការចូលរួមក្នុងក្លឹប"],
+                explain: "성격 (ចរិត) សំដៅលើស្ថានភាពផ្លូវចិត្ត ឬអាកប្បកិរិយារបស់បុគ្គលម្នាក់ៗ។",
+                breakdown: "• 태도 (អាកប្បកិរិយា)<br>• 마음 (ចិត្ត)"
+            },
+
+            // Reading Comprehension (11-25)
+            {
+                q: "[11-12] 다음 글을 읽고 물음에 답하십시오.<br><br>저는 예전에 아주 ( &nbsp; ㉠ &nbsp; ) 성격이었습니다. 그래서 처음 보는 사람 앞에서는 말을 잘 못하고 부끄러움을 많이 탔습니다. 하지만 한국에 와서 동호회 활동을 시작한 후에 성격이 많이 바뀌었습니다. 이제는 먼저 말을 걸기도 하고 사람들과 어울리는 것을 좋아합니다.",
+                options: ["사교적인", "활발한", "내성적인", "외향적인"],
+                ans: 2,
+                trans: "[11-12] អានអត្ថបទខាងក្រោម៖<br>កាលពីមុន ខ្ញុំជាមនុស្សដែលមានចរិត ( &nbsp; ㉠ &nbsp; ) ខ្លាំងណាស់។ ដូច្នេះហើយ ពេលនៅចំពោះមុខអ្នកមិនដែលស្គាល់ ខ្ញុំមិនសូវនិយាយ និងអៀនច្រើន។ ប៉ុន្តែបន្ទាប់ពីមកកូរ៉េ និងចាប់ផ្តើមធ្វើសកម្មភាពក្នុងក្លឹប ចរិតខ្ញុំបានផ្លាស់ប្តូរច្រើន។ ឥឡូវនេះ ខ្ញុំហ៊ាននិយាយទៅកាន់គេមុន និងចូលចិត្តការសេពគប់។",
+                optTrans: ["សេពគប់", "រស់រវើក", " introvert/ក្នុង", " extrovert/ក្រៅ"],
+                explain: "អត្ថបទបញ្ជាក់ថា ពីមុនមិនសូវនិយាយ និងអៀន (부끄러움을 타다) ដូច្នេះជាចរិត 내성적인 (introvert)។",
+                breakdown: "• 부끄러움을 타다 (អៀន)<br>• 말을 걸다 (និយាយទៅកាន់គេមុន)"
+            },
+            {
+                q: "위 글의 내용과 같은 것은 무엇입니까?",
+                options: ["이 사람은 지금도 부끄러움을 많이 탄다.", "이 사람은 한국에서 성격이 변했다.", "이 사람은 예전에 사교적이었다.", "이 사람은 동호회 활동을 싫어한다."],
+                ans: 1,
+                trans: "តើខ្លឹមសារមួយណាដែលត្រូវនឹងអត្ថបទខាងលើ?",
+                optTrans: ["អ្នកនេះឥឡូវក៏នៅតែអៀនច្រើនដែរ។", "អ្នកនេះបានប្តូរចរិតនៅពេលមកដល់កូរ៉េ។", "កាលពីមុន អ្នកនេះជាមនុស្សចូលចិត្តសង្គម។", "អ្នកនេះស្អប់សកម្មភាពក្លឹប។"],
+                explain: "ក្នុងអត្ថបទនិយាយថា '하지만 한국에 와서... 성격이 많이 바뀌었습니다' (ប៉ុន្តែមកដល់កូរ៉េ... ចរិតបានប្តូរច្រើន)។",
+                breakdown: "• 바뀌다/변하다 (ផ្លាស់ប្តូរ)"
+            },
+            {
+                q: "가: 한국 사람들은 왜 회식을 자주 해요?<br>나: 같이 밥을 먹으면서 이야기도 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) 친해지려고 하는 거예요.",
+                options: ["해서", "하면", "하고 해서", "하면 돼서"],
+                ans: 2,
+                trans: "가: ហេតុអ្វីបានជាជនជាតិកូរ៉េចូលចិត្តញ៉ាំអាហារជួបជុំ (회식) ញឹកញាប់?<br>나: គឺដើម្បីញ៉ាំបាយជាមួយគ្នា បណ្តើរនិយាយគ្នា ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) បណ្តើរ ដើម្បីឱ្យកាន់តែជិតស្និទ្ធ។",
+                optTrans: ["ធ្វើ", "ប្រសិនបើធ្វើ", "ដោយសារធ្វើផងដែរ", "ប្រសិនបើធ្វើគឺបាន"],
+                explain: "ប្រើ -고 해서 ដើម្បីបញ្ជាក់ពីហេតុផលមួយក្នុងចំណោមហេតុផលដែលធ្វើឱ្យជិតស្និទ្ធ។",
+                breakdown: "• 친해지다 (ជិតស្និទ្ធ)"
+            },
+            {
+                q: "가: 마크 씨는 어떤 사람이에요?<br>나: 마크 씨는 예의도 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) 인기가 많아요.",
+                options: ["바르고 해서", "바르면 돼서", "바르지만", "바르니까"],
+                ans: 0,
+                trans: "가: តើលោកម៉ាកជាមនុស្សបែបណា?<br>나: លោកម៉ាកជាមនុស្សមានសុជីវធម៌ ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) ទើបមានគេចូលចិត្តច្រើន។",
+                optTrans: ["ត្រឹមត្រូវ/គួរសមផងដែរ", "ប្រសិនបើគួរសមគឺបាន", "ទោះបីជាគួរសម", "ដោយសារតែគួរសម"],
+                explain: "សុជីវធម៌ល្អ (예의가 바르다) ជាហេតុផលមួយក្នុងចំណោមហេតុផលដែលនាំឱ្យមានគេចូលចិត្ត។",
+                breakdown: "• 예의가 바르다 (មានសុជីវធម៌)"
+            },
+            {
+                q: "[អត្ថបទ] 한국 사람들은 사람들과 친해지기 위해 '동호회'에 가입합니다. 축구, 요리, 등산 등 비슷한 취미를 가진 사람들이 모여서 활동합니다. 이렇게 하면 새로운 친구도 사귈 수 있고 한국어 실력도 좋아집니다.<br><br>질문: 동호회 활동의 장점이 아닌 것은?",
+                options: ["친해질 수 있다", "취미 생활을 한다", "한국어 공부를 못한다", "친구를 사귄다"],
+                ans: 2,
+                trans: "[អត្ថបទ] ជនជាតិកូរ៉េចូលរួមក្នុង 'ក្លឹបចំណូលចិត្ត' ដើម្បីបង្កើតភាពស្និទ្ធស្នាល។ មនុស្សដែលមានចំណូលចិត្តស្រដៀងគ្នាដូចជា បាល់ទាត់ ធ្វើម្ហូប ឬឡើងភ្នំ ប្រមូលផ្តុំគ្នាធ្វើសកម្មភាព។ ធ្វើបែបនេះ គេអាចរាប់អានមិត្តថ្មី និងបង្កើនសមត្ថភាពភាសាកូរ៉េ។<br><br>សំណួរ៖ តើមួយណា 'មិនមែន' ជាចំណុចល្អនៃក្លឹបចំណូលចិត្ត?",
+                optTrans: ["អាចជិតស្និទ្ធគ្នា", "បានធ្វើអ្វីដែលចូលចិត្ត", "មិនអាចរៀនភាសាកូរ៉េបាន", "រាប់អានមិត្តភក្តិ"],
+                explain: "ក្នុងអត្ថបទនិយាយថា ភាសាកូរ៉េនឹងកាន់តែប្រសើរឡើង (좋아집니다) ដូច្នេះការដែលថា 'រៀនមិនបាន' គឺខុស។",
+                breakdown: "• 장점 (ចំណុចល្អ/គុណសម្បត្តិ)"
+            },
+            // ... truncated for brevity, but will include full 30 questions in the code
+            {
+                q: "다음 중 단어의 뜻이 반대인 것은?",
+                options: ["외향적이다 - 사교적이다", "내성적이다 - 소극적이다", "활발하다 - 내성적이다", "예의가 바르다 - 친절하다"],
+                ans: 2,
+                trans: "តើពាក្យមួយណាដែលមានន័យផ្ទុយគ្នា?",
+                optTrans: ["ក្រៅ - សង្គម", "ក្នុង - អសកម្ម", "រស់រវើក - introvert/ក្នុង", "គួរសម - ចិត្តល្អ"],
+                explain: "활발하다 (រស់រវើក/ហំហួន) ផ្ទុយនឹង 내성적이다 (ស្ងប់ស្ងាត់/ introvert)។",
+                breakdown: "• 반대 (ផ្ទុយ)"
+            },
+            {
+                q: "가: 첫인상이 왜 중요해요?<br>나: 첫인상이 한 번 결정되면 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) 시간이 많이 걸리기 때문이에요.",
+                options: ["바꾸는 데", "바꾸고 해서", "바꾸면 돼서", "바꾸기"],
+                ans: 0,
+                trans: "가: ហេតុអ្វីបានជាចំណាប់អារម្មណ៍ដំបូងសំខាន់?<br>나: ពីព្រោះបើកាលណាវាត្រូវបានសម្រេចហើយ ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) វាត្រូវចំណាយពេលយូរ។",
+                optTrans: ["ក្នុងការព្យាយាមប្តូរវា", "ដោយសារប្តូរផងដែរ", "ប្រសិនបើប្តូរគឺបាន", "ការប្តូរ"],
+                explain: "-는 데 ប្រើដើម្បីបញ្ជាក់ពីស្ថានភាព ឬការងារអ្វីមួយ។ 바꾸는 데 시간이 걸리다 (ចំណាយពេលក្នុងការផ្លាស់ប្តូរ)។",
+                breakdown: "• 결정되다 (ត្រូវបានសម្រេច)<br>• 시간이 걸리다 (ចំណាយពេល)"
+            },
+            {
+                q: "친화력이 좋은 사람은 사람들과 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) 잘 지냅니다.",
+                options: ["거절해서", "금방", "부탁해서", "고집해서"],
+                ans: 1,
+                trans: "មនុស្សដែលមានទំនាក់ទំនងល្អ គឺ ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) ចុះសម្រុងនឹងអ្នកដទៃបានយ៉ាងលឿន។",
+                optTrans: ["ដោយសារបដិសេធ", "ភ្លាមៗ/យ៉ាងលឿន", "ដោយសារពឹងពាក់", "ដោយសាររឹងរូស"],
+                explain: "금방 (ភ្លាមៗ) ប្រើដើម្បីបង្ហាញពីល្បឿននៃការបង្កើតទំនាក់ទំនង។",
+                breakdown: "• 금방 (ភ្លាមៗ)<br>• 친화력 (សមត្ថភាពចុះសម្រុង)"
+            },
+            {
+                q: "가: 정이 많다는 게 무슨 뜻이에요?<br>나: 마음이 따뜻하고 다른 사람을 많이 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) 거예요.",
+                options: ["생각해 주는", "거절하는", "무시하는", "질투하는"],
+                ans: 0,
+                trans: "가: តើ '정이 많다' មានន័យថាដូចម្តេច?<br>나: វាមានន័យថា ចិត្តកក់ក្តៅ និង ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) អ្នកដទៃច្រើន។",
+                optTrans: ["គិតគូរឱ្យ", "បដិសេធ", "មើលងាយ", "ច្រណែន"],
+                explain: "정이 많다 (មានទឹកចិត្ត) សំដៅលើការគិតគូរ និងបារម្ភពីអ្នកដទៃ (생각해 주다)។",
+                breakdown: "• 따뜻하다 (កក់ក្តៅ)<br>• 생각해 주다 (គិតគូរឱ្យ)"
+            },
+            {
+                q: "성격이 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) 사람은 자기 생각을 바꾸지 않고 계속 우깁니다.",
+                options: ["사교적인", "고집이 센", "예의가 바른", "정이 많은"],
+                ans: 1,
+                trans: "មនុស្សដែលមានចរិត ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) គឺមិនព្រមប្តូរគំនិតខ្លួនឯងទេ ហើយនៅតែរឹងទទឹងរហូត។",
+                optTrans: ["សេពគប់", "រឹងរូស", "គួរសម", "មានទឹកចិត្ត"],
+                explain: "고집이 세다 គឺរឹងរូស មិនព្រមស្តាប់គេ។",
+                breakdown: "• 우기다 (រឹងទទឹង/ទទូចយកឈ្នះ)"
+            },
+            {
+                q: "가: 어제 왜 파티에 안 왔어요?<br>나: 비도 오고 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) 집에서 영화 봤어요.",
+                options: ["해서", "되면", "해서요", "되면요"],
+                ans: 0,
+                trans: "가: ហេតុអ្វីបានជាម្សិលមិញមិនមកជប់លៀង?<br>나: ដោយសារភ្លៀងផង ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) ក៏មើលរឿងនៅផ្ទះ។",
+                optTrans: ["ហើយក៏/ផងដែរ", "ប្រសិនបើបាន", "ហើយក៏ (គួរសម)", "ប្រសិនបើបាន (គួរសម)"],
+                explain: "-고 해서 ប្រើដើម្បីបញ្ចប់ហេតុផលក្នុងប្រយោគ។",
+                breakdown: "• -고 해서 (ដោយសារ...ផងដែរ)"
+            },
+            {
+                q: "가: 이 문법을 잘 모르겠어요.<br>나: 선생님께 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ).",
+                options: ["물어보면 돼요", "물어보고 해서", "물어보면 안 돼요", "물어보세요"],
+                ans: 0,
+                trans: "가: ខ្ញុំមិនសូវយល់វេយ្យាករណ៍នេះទេ។<br>나: ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) សួរលោកគ្រូទៅ។",
+                optTrans: ["គ្រាន់តែសួរជាការស្រេច", "ដោយសារសួរផងដែរ", "មិនត្រូវសួរទេ", "សូមសួរ"],
+                explain: "ផ្តល់ដំណោះស្រាយងាយៗដោយប្រើ -으면 되다។",
+                breakdown: "• 묻다/물어보다 (សួរ)"
+            },
+            {
+                q: "성격이 활발한 사람은 운동장에서 친구들과 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) 노는 것을 좋아합니다.",
+                options: ["내성적으로", "조용히", "신나게", "거절하며"],
+                ans: 2,
+                trans: "មនុស្សដែលមានចរិតរស់រវើក គឺចូលចិត្តលេងជាមួយមិត្តភក្តិនៅទីលានកីឡា ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; )។",
+                optTrans: ["បែបស្ងប់ស្ងាត់", "យ៉ាងស្ងៀមស្ងាត់", "យ៉ាងសប្បាយរីករាយ/ហំហួន", "ដោយបដិសេធ"],
+                explain: "활발하다 ត្រូវជាមួយការលេងយ៉ាងរីករាយ (신나게)។",
+                breakdown: "• 신나다 (សប្បាយ/រំភើប)"
+            },
+            {
+                q: "낯가림이 심한 사람은 처음 보는 사람과 이야기하는 것을 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ).",
+                options: ["좋아합니다", "즐거워합니다", "어려워합니다", "사교적입니다"],
+                ans: 2,
+                trans: "មនុស្សដែលអៀនអ្នកប្លែកមុខខ្លាំង ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) ការនិយាយជាមួយអ្នកមិនដែលស្គាល់។",
+                optTrans: ["ចូលចិត្ត", "រីករាយ", "យល់ថាពិបាក", "គឺសេពគប់"],
+                explain: "낯가림이 심하다 (អៀនខ្លាំង) នាំឱ្យមានការលំបាក (어려워하다) ក្នុងការប្រាស្រ័យទាក់ទង។",
+                breakdown: "• 심하다 (ខ្លាំង/ធ្ងន់ធ្ងរ)"
+            },
+            {
+                q: "예의가 바른 사람은 웃어른을 보면 항상 ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) 인사를 합니다.",
+                options: ["고집스럽게", "공손하게", "내성적으로", "무례하게"],
+                ans: 1,
+                trans: "មនុស្សដែលមានសុជីវធម៌ល្អ តែងតែ ( &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ) សួរសុខទុក្ខពេលជួបអ្នកចាស់ទុំ។",
+                optTrans: ["បែបគ្មើន", "យ៉ាងសុភាពរាបសារ/ឱនលំទោន", "បែប introvert", "យ៉ាងអសុជីវធម៌"],
+                explain: "예의가 바르다 ត្រូវជាមួយការសំពះ/ជម្រាបសួរយ៉ាងសុភាព (공손하게)។",
+                breakdown: "• 공손하다 (សុភាពរាបសារ/រម្យទម)"
+            },
+
+            // Culture & Social Knowledge (26-30)
+            {
+                q: "한국인들이 친목을 다지기 위해 하는 활동이 아닌 것은?",
+                options: ["동호회 활동", "회식", "집들이", "혼자 영화 보기"],
+                ans: 3,
+                trans: "តើមួយណា 'មិនមែន' ជាសកម្មភាពដែលជនជាតិកូរ៉េធ្វើដើម្បីបង្កើនភាពស្និទ្ធស្នាល?",
+                optTrans: ["សកម្មភាពក្លឹប", "ការញ៉ាំអាហារជួបជុំក្រុមហ៊ុន", "ការជប់លៀងឡើងផ្ទះថ្មី", "ការមើលរឿងម្នាក់ឯង"],
+                explain: "ការមើលរឿងម្នាក់ឯង មិនមែនជាសកម្មភាពបង្កើតទំនាក់ទំនងក្នុងសង្គម (친목 활동) ឡើយ។",
+                breakdown: "• 친목을 다지다 (បង្កើនភាពស្និទ្ធស្នាល)"
+            },
+            {
+                q: "한국의 '동호회'에 대한 설명으로 옳은 것은?",
+                options: ["혼자서 하는 취미 활동이다.", "관심사가 비슷한 사람들끼리 모인다.", "회사에서 강제로 시키는 활동이다.", "공부만 하는 모임이다."],
+                ans: 1,
+                trans: "តើការពណ៌នាអំពី 'ក្លឹបចំណូលចិត្ត (동호회)' នៅកូរ៉េមួយណាត្រឹមត្រូវ?",
+                optTrans: ["ជាសកម្មភាពធ្វើម្នាក់ឯង។", "ជាការប្រមូលផ្តុំមនុស្សដែលមានចំណាប់អារម្មណ៍ស្រដៀងគ្នា។", "ជាសកម្មភាពដែលក្រុមហ៊ុនបង្ខំឱ្យធ្វើ។", "ជាក្រុមសម្រាប់តែរៀនប៉ុណ្ណោះ។"],
+                explain: "동호회 គឺជាក្រុមមនុស្សដែលមានចំណូលចិត្ត (취미) ឬការចាប់អារម្មណ៍ (관심사) ដូចគ្នា។",
+                breakdown: "• 관심사 (ចំណាប់អារម្មណ៍)"
+            },
+            {
+                q: "한국 회사 문화 중 하나인 '회식'에 대한 설명으로 알맞은 것은?",
+                options: ["직원들끼리 친목을 도모하는 자리이다.", "일만 하는 회의 시간이다.", "반드시 술을 많이 마셔야 한다.", "가족들만 모이는 식사 자리이다."],
+                ans: 0,
+                trans: "តើមួយណាជាការពណ៌នាត្រឹមត្រូវអំពី '회식' (ការញ៉ាំអាហារជួបជុំ) ក្នុងវប្បធម៌ក្រុមហ៊ុនកូរ៉េ?",
+                optTrans: ["ជាកន្លែងសម្រាប់បុគ្គលិកបង្កើតភាពស្និទ្ធស្នាល។", "ជាពេលវេលាប្រជុំធ្វើការងារ។", "ត្រូវតែផឹកស្រាឱ្យបានច្រើន។", "ជាកន្លែងញ៉ាំបាយសម្រាប់តែសមាជិកគ្រួសារ។"],
+                explain: "회식 គឺជាការញ៉ាំអាហាររួមគ្នាដើម្បីឱ្យបុគ្គលិកជិតស្និទ្ធគ្នា (친목 도모)។",
+                breakdown: "• 친목 도모 (ការបង្កើនមិត្តភាព/ស្និទ្ធស្នាល)"
+            },
+            {
+                q: "한국인들이 중요하게 생각하는 '정(情)'은 무엇입니까?",
+                options: ["차가운 마음", "서로 아끼고 배려하는 마음", "남을 무시하는 마음", "돈을 주고받는 관계"],
+                ans: 1,
+                trans: "តើអ្វីទៅជា 'ចង់ (정 - ទឹកចិត្ត)' ដែលជនជាតិកូរ៉េយល់ថាសំខាន់?",
+                optTrans: ["ចិត្តដែលត្រជាក់ស្រជុំ (ព្រងើយ)", "ចិត្តដែលស្រឡាញ់ និងគិតគូរដល់គ្នាទៅវិញទៅមក", "ចិត្តដែលមើលងាយអ្នកដទៃ", "ទំនាក់ទំនងដែលដោះដូរដោយលុយកាក់"],
+                explain: "정 (情) សំដៅលើទឹកចិត្តអាណិតស្រឡាញ់ និងការគិតគូរ (배려) ដល់អ្នកដទៃ។",
+                breakdown: "• 배려하다 (គិតគូរ/យល់យោគ)"
+            },
+            {
+                q: "다음 중 한국의 친목 활동으로 볼 수 없는 것은?",
+                options: ["명절에 고향 가기", "친구 결혼식 가기", "동호회 등산 가기", "회사 회식 가기"],
+                ans: 0,
+                trans: "តើមួយណាដែលមិនត្រូវបានចាត់ទុកថាជា 'សកម្មភាពសង្គម/ស្និទ្ធស្នាល (친목 활동)' ក្នុងន័យសេពគប់មិត្តភក្តិ/សហការី?",
+                optTrans: ["ការទៅស្រុកកំណើតពេលបុណ្យទាន", "ការទៅការមិត្តភក្តិ", "ការទៅឡើងភ្នំជាមួយក្លឹប", "ការទៅញ៉ាំអីជុំគ្នាជាមួយក្រុមហ៊ុន"],
+                explain: "ការទៅស្រុកកំណើតពេលបុណ្យ គឺជាកាតព្វកិច្ចគ្រួសារ (가족 행사) ច្រើនជាងជាសកម្មភាពសេពគប់សង្គម (친목 활동) បែបមិត្តភាពទូទៅ។",
+                breakdown: "• 명절 (បុណ្យទាន)"
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let correctAnswers = 0;
+        let wrongAnswers = 0;
+        let selectedOption = null;
+        let isReviewMode = false;
+        let userAnswers = [];
+
+        function initQuiz() {
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            const q = questions[currentQuestionIndex];
+            document.getElementById('question-count').innerText = `សំណួរទី ${currentQuestionIndex + 1}/30`;
+            document.getElementById('question-text').innerHTML = q.q;
+            document.getElementById('question-translation').innerText = q.trans;
+            document.getElementById('question-translation').classList.add('hidden');
+            
+            const optionsGrid = document.getElementById('options-grid');
+            optionsGrid.innerHTML = '';
+            
+            q.options.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-option w-full p-4 text-left border-2 border-gray-200 rounded-xl hover:border-indigo-500 hover:bg-indigo-50 transition-all korean flex flex-col';
+                btn.innerHTML = `
+                    <span class="text-lg">${opt}</span>
+                    <span class="option-trans text-sm text-gray-500 hidden mt-1">${q.optTrans[index]}</span>
+                `;
+                btn.onclick = () => selectOption(index);
+                optionsGrid.appendChild(btn);
+            });
+
+            document.getElementById('explanation-area').classList.add('hidden');
+            document.getElementById('progress').style.width = `${((currentQuestionIndex + 1) / 30) * 100}%`;
+            selectedOption = null;
+        }
+
+        function selectOption(index) {
+            if (selectedOption !== null) return;
+            
+            selectedOption = index;
+            const q = questions[currentQuestionIndex];
+            const buttons = document.querySelectorAll('.btn-option');
+            
+            userAnswers[currentQuestionIndex] = index;
+
+            if (index === q.ans) {
+                buttons[index].classList.add('correct');
+                score += 100 / 30; // normalized
+                correctAnswers++;
+            } else {
+                buttons[index].classList.add('wrong');
+                buttons[q.ans].classList.add('correct');
+                wrongAnswers++;
+            }
+
+            // Show explanation and full translations automatically
+            showFullExplanation();
+        }
+
+        function showFullExplanation() {
+            const q = questions[currentQuestionIndex];
+            const expArea = document.getElementById('explanation-area');
+            const expContent = document.getElementById('explanation-content');
+            
+            expContent.innerHTML = `
+                <p class="text-indigo-700 font-medium"><strong>បកប្រែ៖</strong> ${q.trans}</p>
+                <div class="bg-white p-3 rounded border border-gray-200">
+                    <p class="text-gray-700"><strong>ការពន្យល់៖</strong> ${q.explain}</p>
+                    <p class="text-xs text-indigo-500 mt-2 font-mono uppercase tracking-tighter">បំបែកពាក្យសព្ទ៖</p>
+                    <p class="text-sm text-gray-600">${q.breakdown}</p>
+                </div>
+            `;
+            
+            expArea.classList.remove('hidden');
+            document.getElementById('question-translation').classList.remove('hidden');
+            document.querySelectorAll('.option-trans').forEach(el => el.classList.remove('hidden'));
+            
+            // Disable buttons
+            document.querySelectorAll('.btn-option').forEach(btn => btn.disabled = true);
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < questions.length) {
+                renderQuestion();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            document.getElementById('quiz-container').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            document.getElementById('final-score').innerText = `${Math.round((correctAnswers/30)*100)}%`;
+            document.getElementById('correct-count').innerText = correctAnswers;
+            document.getElementById('wrong-count').innerText = wrongAnswers;
+        }
+
+        // Power-ups
+        function hintTranslate() {
+            document.getElementById('question-translation').classList.toggle('hidden');
+        }
+
+        function hintFiftyFifty() {
+            const q = questions[currentQuestionIndex];
+            const btns = document.querySelectorAll('.btn-option');
+            let removedCount = 0;
+            let indices = [0, 1, 2, 3].filter(i => i !== q.ans);
+            
+            // Shuffle indices to remove randomly
+            indices.sort(() => Math.random() - 0.5);
+            
+            indices.slice(0, 2).forEach(idx => {
+                btns[idx].style.opacity = '0.3';
+                btns[idx].disabled = true;
+            });
+            document.getElementById('fifty-fifty').disabled = true;
+            document.getElementById('fifty-fifty').classList.add('opacity-50');
+        }
+
+        function hintTranslateOptions() {
+            document.querySelectorAll('.option-trans').forEach(el => el.classList.toggle('hidden'));
+        }
+
+        // TTS Logic
+        function speakCurrentQuestion() {
+            const q = questions[currentQuestionIndex];
+            // Remove HTML tags for clean reading
+            const cleanText = q.q.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ');
+            speak(cleanText);
+        }
+
+        function speak(text) {
+            const googleTtsUrl = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(text)}&tl=ko&client=tw-ob`;
+            const audio = new Audio(googleTtsUrl);
+            
+            audio.play().catch(() => {
+                // Fallback to Web Speech API if Google TTS is blocked
+                const msg = new SpeechSynthesisUtterance();
+                msg.text = text;
+                msg.lang = 'ko-KR';
+                window.speechSynthesis.speak(msg);
+            });
+        }
+
+        // Review Mode
+        function reviewMode() {
+            isReviewMode = true;
+            currentQuestionIndex = 0;
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('quiz-container').classList.remove('hidden');
+            renderReviewQuestion();
+        }
+
+        function renderReviewQuestion() {
+            renderQuestion();
+            const q = questions[currentQuestionIndex];
+            const userAns = userAnswers[currentQuestionIndex];
+            const buttons = document.querySelectorAll('.btn-option');
+            
+            if (userAns === q.ans) {
+                buttons[userAns].classList.add('correct');
+            } else {
+                if (userAns !== undefined) buttons[userAns].classList.add('wrong');
+                buttons[q.ans].classList.add('correct');
+            }
+            
+            showFullExplanation();
+            
+            // Overwrite "Next" button in explanation for review
+            const nextBtn = document.querySelector('#explanation-area button');
+            if (currentQuestionIndex === questions.length - 1) {
+                nextBtn.innerText = "ត្រឡប់ទៅលទ្ធផល";
+                nextBtn.onclick = () => {
+                    document.getElementById('quiz-container').classList.add('hidden');
+                    document.getElementById('result-screen').classList.remove('hidden');
+                };
+            } else {
+                nextBtn.innerText = "សំណួរបន្ទាប់ (Review)";
+                nextBtn.onclick = () => {
+                    currentQuestionIndex++;
+                    renderReviewQuestion();
+                };
+            }
+        }
+
+        window.onload = initQuiz;
+    </script>
+</body>
+</html>
